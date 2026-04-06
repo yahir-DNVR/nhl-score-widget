@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>NHL Score Widget</title>
+<style>
+body {
+  margin: 0;
+  background: transparent;
+  font-family: Arial, sans-serif;
+}
+#scoreboard {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  height: 70px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  color: white;
+  background: rgba(0,0,0,0.6);
+}
+.team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo {
+  width: 40px;
+  height: 40px;
+}
+.score {
+  font-size: 24px;
+  font-weight: bold;
+}
+.info {
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div id="scoreboard">
+  <div class="team" id="away">
+    <img class="logo" id="awayLogo">
+    <div class="score" id="awayScore">0</div>
+  </div>
+
+  <div class="info">
+    <div id="period">--</div>
+    <div id="clock">--:--</div>
+    <div id="status"></div>
+  </div>
+
+  <div class="team" id="home">
+    <div class="score" id="homeScore">0</div>
+    <img class="logo" id="homeLogo">
+  </div>
+</div>
+
+<script>
+const TEAM = new URLSearchParams(window.location.search).get("team") || "COL";
+
+async function loadGame() {
+  const schedule = await fetch(`https://api-web.nhle.com/v1/club-schedule-now/${TEAM}`);
+  const data = await schedule.json();
+
+  let game = data.games.find(g => g.gameState === "LIVE") 
+           || data.games.find(g => g.gameState === "PRE") 
+           || data.games[0];
+
+  if (!game) return;
+
+  updateGame(game.id);
+}
+
+async function updateGame(gameId) {
+  const res = await fetch(`https://api-web.nhle.com/v1/gamecenter/${gameId}/landing`);
+  const data = await res.json();
+
+  const home = data.homeTeam;
+  const away = data.awayTeam;
+
+  document.getElementById("homeScore").textContent = home.score;
+  document.getElementById("awayScore").textContent = away.score;
+
+  document.getElementById("homeLogo").src = home.logo;
+  document.getElementById("awayLogo").src = away.logo;
+
+  document.getElementById("period").textContent = "P" + data.periodDescriptor.number;
+  document.getElementById("clock").textContent = data.clock.timeRemaining;
+  document.getElementById("status").textContent = data.gameState;
+}
+
+loadGame();
+setInterval(loadGame, 10000);
+</script>
+
+</body>
+</html>
