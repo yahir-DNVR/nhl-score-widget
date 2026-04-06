@@ -1,101 +1,415 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>NHL Score Widget</title>
-<style>
-body {
-  margin: 0;
-  background: transparent;
-  font-family: Arial, sans-serif;
-}
-#scoreboard {
-  position: fixed;
-  top: 0;
-  width: 100%;
-  height: 70px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 20px;
-  color: white;
-  background: rgba(0,0,0,0.6);
-}
-.team {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.logo {
-  width: 40px;
-  height: 40px;
-}
-.score {
-  font-size: 24px;
-  font-weight: bold;
-}
-.info {
-  text-align: center;
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NHL Top Score Widget</title>
+  <style>
+    :root {
+      --bar-height: 76px;
+      --bg: rgba(28, 28, 30, 0.84);
+      --panel: rgba(255, 255, 255, 0.08);
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.78);
+      --accent: #7f1d1d;
+      --green: #16a34a;
+      --yellow: #f59e0b;
+      --red: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      font-family: Arial, Helvetica, sans-serif;
+      overflow: hidden;
+    }
+
+    #wrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      padding-top: 8px;
+    }
+
+    #scoreboard {
+      min-width: 760px;
+      max-width: 1080px;
+      width: auto;
+      height: var(--bar-height);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 18px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 10px 18px;
+      gap: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.10);
+      backdrop-filter: blur(8px);
+    }
+
+    .team {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .team.away {
+      justify-content: flex-end;
+      text-align: right;
+    }
+
+    .team.home {
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    .logoBox {
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 42px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+    }
+
+    .teamText {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .abbr {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .sub {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .score {
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 1;
+      min-width: 32px;
+    }
+
+    .center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 190px;
+      gap: 5px;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .clock {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .bottomline {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 22px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.08);
+      white-space: nowrap;
+    }
+
+    .pp { background: rgba(22, 163, 74, 0.18); }
+    .pk { background: rgba(245, 158, 11, 0.18); }
+    .live { background: rgba(220, 38, 38, 0.18); }
+    .final { background: rgba(255,255,255,0.12); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      #scoreboard {
+        min-width: unset;
+        width: calc(100% - 20px);
+        grid-template-columns: 1fr auto 1fr;
+      }
+      .abbr { font-size: 18px; }
+      .score { font-size: 34px; }
+      .clock { font-size: 24px; }
+    }
+  </style>
 </head>
 <body>
+  <div id="wrap">
+    <div id="scoreboard">
+      <div class="team away">
+        <div class="teamText">
+          <div class="abbr" id="awayAbbr">AWY</div>
+          <div class="sub" id="awayLabel">Away</div>
+        </div>
+        <div class="score" id="awayScore">0</div>
+        <div class="logoBox">
+          <img class="logo" id="awayLogo" alt="Away logo" />
+        </div>
+      </div>
 
-<div id="scoreboard">
-  <div class="team" id="away">
-    <img class="logo" id="awayLogo">
-    <div class="score" id="awayScore">0</div>
+      <div class="center">
+        <div class="topline">
+          <span id="gameStateText">Loading</span>
+          <span>•</span>
+          <span id="periodText">--</span>
+        </div>
+        <div class="clock" id="clockText">--:--</div>
+        <div class="bottomline">
+          <div class="pill hidden" id="situationPill"></div>
+          <div class="pill hidden" id="nextGamePill"></div>
+        </div>
+      </div>
+
+      <div class="team home">
+        <div class="logoBox">
+          <img class="logo" id="homeLogo" alt="Home logo" />
+        </div>
+        <div class="score" id="homeScore">0</div>
+        <div class="teamText">
+          <div class="abbr" id="homeAbbr">HME</div>
+          <div class="sub" id="homeLabel">Home</div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div class="info">
-    <div id="period">--</div>
-    <div id="clock">--:--</div>
-    <div id="status"></div>
-  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const TEAM = (params.get("team") || "COL").toUpperCase();
+    const POLL = Math.max(5, parseInt(params.get("poll") || "10", 10));
 
-  <div class="team" id="home">
-    <div class="score" id="homeScore">0</div>
-    <img class="logo" id="homeLogo">
-  </div>
-</div>
+    const els = {
+      awayAbbr: document.getElementById("awayAbbr"),
+      awayLabel: document.getElementById("awayLabel"),
+      awayScore: document.getElementById("awayScore"),
+      awayLogo: document.getElementById("awayLogo"),
+      homeAbbr: document.getElementById("homeAbbr"),
+      homeLabel: document.getElementById("homeLabel"),
+      homeScore: document.getElementById("homeScore"),
+      homeLogo: document.getElementById("homeLogo"),
+      gameStateText: document.getElementById("gameStateText"),
+      periodText: document.getElementById("periodText"),
+      clockText: document.getElementById("clockText"),
+      situationPill: document.getElementById("situationPill"),
+      nextGamePill: document.getElementById("nextGamePill"),
+    };
 
-<script>
-const TEAM = new URLSearchParams(window.location.search).get("team") || "COL";
+    function logoUrl(abbrev) {
+      return `https://assets.nhle.com/logos/nhl/svg/${abbrev}_dark.svg`;
+    }
 
-async function loadGame() {
-  const schedule = await fetch(`https://api-web.nhle.com/v1/club-schedule-now/${TEAM}`);
-  const data = await schedule.json();
+    function setText(el, value) {
+      el.textContent = value ?? "";
+    }
 
-  let game = data.games.find(g => g.gameState === "LIVE") 
-           || data.games.find(g => g.gameState === "PRE") 
-           || data.games[0];
+    function show(el, text, className = "") {
+      el.className = `pill ${className}`.trim();
+      el.textContent = text;
+      el.classList.remove("hidden");
+    }
 
-  if (!game) return;
+    function hide(el) {
+      el.className = "pill hidden";
+      el.textContent = "";
+    }
 
-  updateGame(game.id);
-}
+    function formatGameState(gameState) {
+      if (gameState === "LIVE") return "Live";
+      if (gameState === "FINAL" || gameState === "OFF") return "Final";
+      if (gameState === "FUT") return "Upcoming";
+      if (gameState === "PRE") return "Pregame";
+      return gameState || "Status";
+    }
 
-async function updateGame(gameId) {
-  const res = await fetch(`https://api-web.nhle.com/v1/gamecenter/${gameId}/landing`);
-  const data = await res.json();
+    function formatPeriod(pd) {
+      if (!pd || !pd.number) return "--";
+      const n = pd.number;
+      if (n === 1) return "1st";
+      if (n === 2) return "2nd";
+      if (n === 3) return "3rd";
+      return `${n}OT`;
+    }
 
-  const home = data.homeTeam;
-  const away = data.awayTeam;
+    function inferSituation(data, teamAbbrev) {
+      const awayStrength = data?.awayTeam?.strength;
+      const homeStrength = data?.homeTeam?.strength;
+      const awayAbbrev = data?.awayTeam?.abbrev;
+      const homeAbbrev = data?.homeTeam?.abbrev;
 
-  document.getElementById("homeScore").textContent = home.score;
-  document.getElementById("awayScore").textContent = away.score;
+      if (!awayStrength || !homeStrength || !awayAbbrev || !homeAbbrev) return null;
 
-  document.getElementById("homeLogo").src = home.logo;
-  document.getElementById("awayLogo").src = away.logo;
+      const isAwayTarget = awayAbbrev === teamAbbrev;
+      const myStrength = isAwayTarget ? awayStrength : homeStrength;
+      const oppStrength = isAwayTarget ? homeStrength : awayStrength;
 
-  document.getElementById("period").textContent = "P" + data.periodDescriptor.number;
-  document.getElementById("clock").textContent = data.clock.timeRemaining;
-  document.getElementById("status").textContent = data.gameState;
-}
+      if (myStrength > oppStrength) return "Power Play";
+      if (myStrength < oppStrength) return "Penalty Kill";
+      return null;
+    }
 
-loadGame();
-setInterval(loadGame, 10000);
-</script>
+    function applyGame(data, trackedTeam) {
+      const away = data.awayTeam;
+      const home = data.homeTeam;
 
+      setText(els.awayAbbr, away.abbrev || "AWY");
+      setText(els.homeAbbr, home.abbrev || "HME");
+      setText(els.awayLabel, away.placeName?.default || "Away");
+      setText(els.homeLabel, home.placeName?.default || "Home");
+      setText(els.awayScore, away.score ?? 0);
+      setText(els.homeScore, home.score ?? 0);
+
+      els.awayLogo.src = logoUrl(away.abbrev);
+      els.homeLogo.src = logoUrl(home.abbrev);
+
+      setText(els.gameStateText, formatGameState(data.gameState));
+      setText(els.periodText, formatPeriod(data.periodDescriptor));
+
+      let clock = "--:--";
+      if (data.gameState === "LIVE") {
+        clock = data.clock?.timeRemaining || "--:--";
+      } else if (data.startTimeUTC) {
+        const dt = new Date(data.startTimeUTC);
+        clock = dt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      }
+      setText(els.clockText, clock);
+
+      hide(els.situationPill);
+      hide(els.nextGamePill);
+
+      const situation = inferSituation(data, trackedTeam);
+      if (situation === "Power Play") show(els.situationPill, "Power Play", "pp");
+      if (situation === "Penalty Kill") show(els.situationPill, "Penalty Kill", "pk");
+
+      if (data.gameState === "LIVE") {
+        show(els.nextGamePill, "Live", "live");
+      } else if (data.gameState === "FINAL" || data.gameState === "OFF") {
+        show(els.nextGamePill, "Final", "final");
+      }
+    }
+
+    function pickBestGame(games, teamAbbrev) {
+      const matches = games.filter(g =>
+        g.awayTeam?.abbrev === teamAbbrev || g.homeTeam?.abbrev === teamAbbrev
+      );
+
+      if (!matches.length) return null;
+
+      const live = matches.find(g => g.gameState === "LIVE");
+      if (live) return live;
+
+      const pre = matches.find(g => g.gameState === "PRE");
+      if (pre) return pre;
+
+      const fut = matches.find(g => g.gameState === "FUT");
+      if (fut) return fut;
+
+      return matches[0];
+    }
+
+    async function getBestGame(teamAbbrev) {
+      const res = await fetch("https://api-web.nhle.com/v1/scoreboard/now", { cache: "no-store" });
+      if (!res.ok) throw new Error("Could not load scoreboard");
+
+      const data = await res.json();
+      const allGames = (data.gamesByDate || []).flatMap(d => d.games || []);
+      let game = pickBestGame(allGames, teamAbbrev);
+
+      if (!game) {
+        const schedRes = await fetch(`https://api-web.nhle.com/v1/club-schedule-season/${teamAbbrev}/now`, { cache: "no-store" });
+        if (schedRes.ok) {
+          const sched = await schedRes.json();
+          const games = sched.games || [];
+          game =
+            games.find(g => g.gameState === "LIVE") ||
+            games.find(g => g.gameState === "PRE") ||
+            games.find(g => g.gameState === "FUT") ||
+            games[0];
+        }
+      }
+
+      return game;
+    }
+
+    async function refresh() {
+      try {
+        const baseGame = await getBestGame(TEAM);
+
+        if (!baseGame?.id) {
+          setText(els.gameStateText, "No Game Found");
+          setText(els.periodText, "--");
+          setText(els.clockText, "--:--");
+          hide(els.situationPill);
+          show(els.nextGamePill, `No ${TEAM} game found`, "final");
+          return;
+        }
+
+        const gameRes = await fetch(`https://api-web.nhle.com/v1/gamecenter/${baseGame.id}/landing`, { cache: "no-store" });
+        if (!gameRes.ok) throw new Error("Could not load gamecenter");
+
+        const gameData = await gameRes.json();
+        applyGame(gameData, TEAM);
+      } catch (err) {
+        setText(els.gameStateText, "Connection");
+        setText(els.periodText, "Issue");
+        setText(els.clockText, "--:--");
+        hide(els.situationPill);
+        show(els.nextGamePill, "API unavailable", "final");
+        console.error(err);
+      }
+    }
+
+    refresh();
+    setInterval(refresh, POLL * 1000);
+  </script>
 </body>
 </html>
